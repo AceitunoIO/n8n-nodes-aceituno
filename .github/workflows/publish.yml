@@ -1,0 +1,65 @@
+name: Publish
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  publish:
+    name: Stage on npm
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      DISCORD_WEBHOOK: ${{ secrets.DISCORD_NOTIFICATIONS_WEBHOOK }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: Check the tag matches the package version
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Format
+        run: npx prettier --check .
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      - name: Stage the package
+        run: npx -y npm@11.21.3 stage publish --provenance
+        env:
+          RELEASE_MODE: 'true'
+
+      - name: Ask for approval on Discord
+        if: ${{ env.DISCORD_WEBHOOK != '' }}
+        continue-on-error: true
+        run: |
+          curl -sSf -X POST \
+            -H "Content-Type: application/json" \
+            -d "$(printf '{"embeds":[{"title":"📦 %s %s is waiting for approval","description":"Approve it under Staged Packages on npmjs.com","url":"%s","color":3447003}]}' \
+              "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" "$RUN_URL")" \
+            "$DISCORD_WEBHOOK"
+
+      - name: Send failure to Discord
+        if: ${{ failure() && env.DISCORD_WEBHOOK != '' }}
+        run: |
+          curl -sSf -X POST \
+            -H "Content-Type: application/json" \
+            -d "$(printf '{"embeds":[{"title":"❌ %s failed","description":"%s on `%s` (%s)","url":"%s","color":15158332}]}' \
+              "$GITHUB_WORKFLOW" "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" "${GITHUB_SHA::7}" "$RUN_URL")" \
+            "$DISCORD_WEBHOOK"

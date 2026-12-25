@@ -1,6 +1,6 @@
 {
 	"name": "n8n-nodes-aceituno",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Start n8n workflows from webhooks that Aceituno keeps and retries while n8n is down.",
 	"license": "MIT",
 	"author": {
@@ -8,6 +8,10 @@
 		"email": "hello@aceituno.io"
 	},
 	"homepage": "https://aceituno.io",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/AceitunoIO/n8n-nodes-aceituno.git"
+	},
 	"keywords": [
 		"n8n-community-node-package",
 		"webhooks",

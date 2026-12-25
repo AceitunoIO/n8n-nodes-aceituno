@@ -1,11 +1,9 @@
-name: Test and Release
+name: Test
 
 on:
   push:
     branches:
       - main
-    tags:
-      - 'v*'
 
 jobs:
   verify:
@@ -32,53 +30,9 @@ jobs:
       - name: Test
         run: npm test
 
-  release:
-    name: Stage on npm
-    needs: verify
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          registry-url: https://registry.npmjs.org
-
-      - name: Check the tag matches the package version
-        run: test "v$(node -p "require('./package.json').version")" = "${{ github.ref_name }}"
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build
-        run: npm run build
-
-      - name: Stage the package
-        run: npx -y npm@11.21.3 stage publish
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_STAGE_TOKEN }}
-          RELEASE_MODE: 'true'
-
-      - name: Ask for approval on Discord
-        continue-on-error: true
-        env:
-          DISCORD_WEBHOOK: ${{ secrets.DISCORD_NOTIFICATIONS_WEBHOOK }}
-          REPOSITORY: ${{ github.repository }}
-          REF_NAME: ${{ github.ref_name }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_number }}
-        run: |
-          curl -sSf -X POST \
-            -H "Content-Type: application/json" \
-            -d "$(printf '{"embeds":[{"title":"📦 %s %s is waiting for approval","description":"Approve it under Staged Packages on npmjs.com","url":"%s","color":3447003}]}' \
-              "$REPOSITORY" "$REF_NAME" "$RUN_URL")" \
-            "$DISCORD_WEBHOOK"
-
   notify:
     name: Notify Discord on failure
-    needs: [verify, release]
+    needs: [verify]
     if: ${{ failure() }}
     runs-on: ubuntu-24.04
     steps:
