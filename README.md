@@ -49,6 +49,11 @@ n8n needs a public HTTPS address, because Aceituno delivers to it. If n8n is beh
 The free plan includes 10,000 events a month, with no card needed. See
 [plans](https://aceituno.io/docs/plans).
 
+## Questions and feedback
+
+Write to [hello@aceituno.io](mailto:hello@aceituno.io) or open an
+[issue on GitHub](https://github.com/AceitunoIO/n8n-nodes-aceituno/issues).
+
 ## License
 
 MIT
